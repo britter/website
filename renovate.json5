@@ -1,0 +1,47 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:best-practices", ":automergeAll"],
+
+  // npm/cli#9800: npm 12 defaults allow-remote to none and misclassifies
+  // registry tarballs of packages declaring bundleDependencies as type
+  // "remote", so Renovate cannot regenerate package-lock.json for Tailwind 4
+  // (@tailwindcss/oxide-wasm32-wasi): the update branch ships a package.json
+  // bump with a stale lockfile and npm ci fails CI (see PR #376).
+  //
+  // Scoped to Renovate's lockfile runs; local installs and CI keep npm 12's
+  // stricter default. Remove once Renovate's runner ships an npm release with
+  // the upstream fix (npm/cli#9818, npm/cli#9819).
+  npmrc: "allow-remote=all",
+  npmrcMerge: true,
+
+  prHourlyLimit: 1,
+
+  packageRules: [
+    {
+      description: "TS 7 (native compiler) is unsupported by Astro's language tooling; see withastro/astro#17268",
+      matchPackageNames: ["typescript"],
+      allowedVersions: "^6",
+    },
+  ],
+
+  lockFileMaintenance: {
+    enabled: true,
+    extends: ["schedule:weekly"],
+  },
+
+  nix: {
+    enabled: true,
+  },
+
+  customManagers: [
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^run-visual-tests\\.sh$/"],
+      matchStrings: [
+        "mcr\\.microsoft\\.com/playwright:v(?<currentValue>[0-9.]+)-noble",
+      ],
+      depNameTemplate: "@playwright/test",
+      datasourceTemplate: "npm",
+    },
+  ],
+}
